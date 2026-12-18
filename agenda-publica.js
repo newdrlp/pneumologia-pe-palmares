@@ -19,6 +19,18 @@
   notice.setAttribute('role','status'); notice.style.cssText='font-size:13px;margin-top:8px';
   var hero=document.getElementById('disp-info-dinamico');
   if(hero) hero.parentElement.appendChild(notice);
+  // Ajustes por turno podem deixar somente a manhã aberta no dia de hoje.
+  function aindaDisponivel(slot, agora) {
+    var partes=new Intl.DateTimeFormat('en-GB',{timeZone:'America/Recife',hourCycle:'h23',
+      year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(agora);
+    var d={}; partes.forEach(function(p){d[p.type]=p.value;});
+    var hoje=d.year+'-'+d.month+'-'+d.day;
+    if(slot.date!==hoje) return slot.date>hoje;
+    var hora=d.hour+':'+d.minute;
+    if(slot.period==='horario') return !/^\d\d:\d\d$/.test(slot.time) || hora<slot.time;
+    if(slot.period==='manha') return hora<'12:00';
+    return hora<(slot.unitId==='caruaru'?'18:00':'17:00');
+  }
   function first(id) { return schedule.filter(function(slot) { return slot.unitId===id; })[0]; }
   function daySlots(slot) { return schedule.filter(function(s) { return s.unitId===slot.unitId && s.date===slot.date; }); }
   function label(slot) {
@@ -97,7 +109,11 @@
       if(!response.ok)throw Error('Agenda indisponível');
       var data=await response.json();
       if(!data.ok || data.schemaVersion!==1)throw Error('Agenda indisponível');
-      units=data.units; schedule=AgendaRegional.resolve(data,90); render();
+      units=data.units; var agora=new Date();
+      schedule=AgendaRegional.resolve(data,90).filter(function(slot){
+        return slot.unitId!==currentId || aindaDisponivel(slot,agora);
+      });
+      render();
       alternative();
     } catch(error) {
       clearAlternatives('Confirme outras unidades com a equipe pelo WhatsApp.');
