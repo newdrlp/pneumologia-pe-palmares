@@ -1,6 +1,16 @@
 (function() {
   'use strict';
   var endpoint='https://script.google.com/macros/s/AKfycbxa5lYHDL1qhP7MOad4TzuJ5ff7HI_7_PMKwB2d5gxNVWFJTJuktcyqL6FswLvMS9c0/exec';
+  window.solicitarPalmares=async function(pedido) {
+    var controller=new AbortController();
+    var timer=setTimeout(function(){controller.abort();},22000);
+    try {
+      var resposta=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'text/plain'},
+        body:JSON.stringify(pedido),signal:controller.signal});
+      if(!resposta.ok) throw new Error('pedido');
+      return await resposta.json();
+    } finally {clearTimeout(timer);}
+  };
   var currentId=typeof CLINICA_ID!=='undefined'?CLINICA_ID:location.hostname.split('.')[0];
   var schedule=[], units=[], busy=false;
   var heading=document.querySelector('.hero h2'),originalHeading=heading?heading.textContent:'';
