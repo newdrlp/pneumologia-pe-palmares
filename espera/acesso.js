@@ -10,6 +10,18 @@ function fechar(){
   if(ficha)ficha.remove();
   ficha=null;
 }
+let atualizarDia=false;
+function mostrarFaixa(f){
+  el('fx').hidden=!f;
+  atualizarDia=!!f?.hoje;
+  if(!f)return;
+  el('fxIntervalo').textContent='Apresente-se entre '+f.de+' e '+f.ate+' (Recife)';
+  const estado={chamado:'Você foi chamado. Confira o painel.',em_atendimento:'Em atendimento.',concluido:'Atendimento encerrado.'};
+  el('fxEstimativa').textContent=f.status?(estado[f.status]||'Confira a situação com a recepção.'):
+    f.inicio?'Atendimento previsto entre '+f.inicio+' e '+f.fim+'. '+(f.atualizada?'Atualizado às '+f.atualizada+'. ':'Estimativa inicial. ')+(f.preparo?'Inclui o tempo até a sala estar pronta.':''):'Previsão temporariamente indisponível.';
+}
+el('fxRever').onclick=()=>consultar('ver');
+setInterval(()=>{if(atualizarDia&&liberado&&!document.hidden&&!ficha)consultar('ver')},60000);
 async function consultar(op){
   if(busy)return;
   busy=true;
@@ -28,8 +40,9 @@ async function consultar(op){
     el('data').textContent=r.dia.split('-').reverse().join('/')+' · '+(r.hora||(r.periodo==='manha'?'Manhã':'Tarde'));
     el('confirmar').hidden=!!r.presenca;el('confirmado').hidden=!r.presenca;
     el('status').textContent='Consulta confirmada na agenda';
-    liberado=true;el('aberta').hidden=false;
+    mostrarFaixa(r.faixa);liberado=true;el('aberta').hidden=false;
   }catch{
+    el('fxEstimativa').textContent='Previsão sem atualização.';
     el('status').textContent='Não foi possível atualizar. Confira a conexão e tente novamente.';
     el('rever').hidden=false;
   }finally{clearTimeout(timeout);busy=false;el('confirmar').disabled=false}
