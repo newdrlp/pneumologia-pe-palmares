@@ -1358,7 +1358,9 @@ document.getElementById('form').addEventListener('submit', async function (e) {
       body:    JSON.stringify(Object.assign({gclid:(window.peGetGclid?window.peGetGclid():'')},dados)),
     });
     if (!respostaFicha.ok || (await respostaFicha.json()).status !== 200) throw new Error('ficha');
-    if(viaFila && parent!==window)parent.postMessage('palmares-ficha-enviada','https://recepcao.pneumologia-pe.com.br');
+    if(viaFila && parent!==window){
+      parent.postMessage('palmares-ficha-enviada',new URLSearchParams(location.search).get('antecipada')==='1' ? location.origin : 'https://recepcao.pneumologia-pe.com.br');
+    }
     document.getElementById('ok-nome').textContent = dados.nome.split(' ')[0];
     document.getElementById('form-wrap').style.display = 'none';
     document.getElementById('tela-ok').classList.add('on'); if (typeof gtag_form_conversion === 'function') gtag_form_conversion();
